@@ -1,0 +1,60 @@
+SOC Lab – SSH Brute Force Detection
+
+Objective:
+Simulate a brute force attack against a test machine via SSH and detect it using Splunk.
+
+1️⃣ Attack Simulation
+
+- Tool used: Hydra on Kali Linux
+- Target: 192.168.10.50
+- Command used:
+hydra -l Cliford -P ~/pass.txt rdp://192.168.10.51
+
+- Screenshot 1: Hydra attempting multiple passwords
+The attack generated multiple failed login attempts, which appear in the target machine logs.
+
+
+2️⃣ Event Log Observation
+
+- On the target (Linux or Windows via Splunk Universal Forwarder), failed logins appear as:
+
+EventCode=4625
+Logon_Type=3
+Source_Network_Address=192.168.10.51
+Account_Name=Cliford
+
+- Screenshot 2: Splunk showing multiple 4625 failed login events
+
+
+3️⃣ Detection in Splunk
+
+Splunk Search Query:
+
+index=* EventCode=4625 Logon_Type=3
+| stats count by Source_Network_Address, Account_Name
+| where count > 8
+
+Explanation:
+
+- index=* → searches all indexes
+- EventCode=4625 → failed logins
+- Logon_Type=3 → network logins
+- stats count by Source_Network_Address, Account_Name → groups by attacker IP and account
+- where count > 10 → flags potential brute force (more than 10 attempts)
+
+- Screenshot 3: Splunk stats showing the attacking IP and account with multiple failed attempts
+
+4️⃣ Optional – Check Successful Login After Brute Force
+
+index=* (EventCode=4624 OR EventCode=4625)
+| stats count by EventCode, Account_Name, Source_Network_Address
+
+This shows if the attack eventually succeeded.
+
+
+
+5️⃣ Conclusion
+
+- Multiple failed logins from the same IP indicate a brute force attempt.
+- Splunk query detects brute force patterns quickly, allowing SOC analysts to respond in real-time.
+- This lab demonstrates both attack simulation and detection – a key SOC skill.
